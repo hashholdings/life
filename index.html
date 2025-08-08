@@ -1,192 +1,74 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Life Routine Tracker</title>
+  <!-- SortableJS & Confetti -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <style>
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #f4fef7;
-      margin: 0;
-      padding: 20px;
-      color: #2e7d32;
-      max-width: 600px;
-      margin-left: auto;
-      margin-right: auto;
+    body { font-family:'Segoe UI',sans-serif; margin:0;padding:20px;
+      background:#f4fef7;color:#2e7d32;max-width:600px;margin:auto;position:relative;
     }
-
-    h1 {
-      text-align: center;
-      color: #1b5e20;
-      position: relative;
+    h1 { text-align:center; position:relative; margin-bottom:40px; }
+    #title-display { position:absolute; top:10px; left:20px; font-size:1.1rem; }
+    #user-title { font-weight:bold; padding:2px 8px; border-radius:4px; }
+    .title-Novice,.title-Beta,.title-Gamma { color:#e91e63; background:#f8bbd0; }
+    .title-Alpha    { color:#fff; background:#cd7f32; }
+    .title-Chad     { color:#fff; background:#c0c0c0; }
+    .title-Legendary{ color:#fff; background:#ffd700; }
+    .top-right-controls { position:absolute; right:10px; top:10px; display:flex; gap:10px; }
+    #reset-button { background:#d84315;color:#fff;border:none;padding:6px 12px;border-radius:4px;cursor:pointer; }
+    .toggle-switch { position:relative; display:inline-block; width:50px; height:26px; }
+    .toggle-switch input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0;
+      background:#ccc; transition:.4s; border-radius:34px;
     }
-
-    #reset-button {
-      background: #d84315;
-      color: white;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 4px;
-      cursor: pointer;
+    .slider:before { position:absolute; content:""; height:18px;width:18px;
+      left:4px; bottom:4px; background:white; transition:.4s; border-radius:50%;
     }
-
-    .top-right-controls {
-      position: absolute;
-      right: 10px;
-      top: 10px;
-      display: flex;
-      gap: 10px;
-      align-items: center;
+    .toggle-switch input:checked + .slider { background:#2e7d32; }
+    .toggle-switch input:checked + .slider:before { transform:translateX(24px); }
+    #reward-display { text-align:center; margin:10px 0; font-size:1rem; }
+    #trophy-shelf { display:flex; flex-wrap:wrap; gap:4px; justify-content:center;
+      padding:4px; min-height:28px;
     }
-
-    .section {
-      background: #ffffff;
-      border-left: 6px solid #66bb6a;
-      border-radius: 8px;
-      padding: 10px 15px;
-      margin-bottom: 20px;
-      box-shadow: 0 1px 6px rgba(0, 128, 0, 0.05);
+    #trophy-shelf span { font-size:24px; }
+    .section { background:#fff; border-left:6px solid #66bb6a; border-radius:8px;
+      padding:10px 15px; margin-bottom:20px; box-shadow:0 1px 6px rgba(0,128,0,0.05);
     }
-
-    h2 {
-      margin-top: 0;
-      font-size: 1.1rem;
+    h2 { margin-top:0; font-size:1.1rem; }
+    ul { list-style:none; padding-left:0; }
+    li { margin:6px 0; padding:6px 8px; background:#e8f5e9; border-radius:6px;
+      display:flex; align-items:center; font-size:.92rem; cursor:grab; transition:background .3s;
     }
-
-    ul {
-      list-style: none;
-      padding-left: 0;
+    li.checked { text-decoration:line-through; opacity:.5; }
+    input[type="checkbox"] { margin-right:10px; transform:scale(1.2); accent-color:#43a047; }
+    .controls { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+    .controls input { flex:1; padding:6px; border:1px solid #ccc; border-radius:4px; }
+    .controls button { background:#43a047;color:#fff;border:none;padding:6px 10px;
+      border-radius:4px;cursor:pointer;
     }
-
-    li {
-      margin: 6px 0;
-      padding: 6px 8px;
-      background: #e8f5e9;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      font-size: 0.92rem;
+    #go-ahead { display:none; text-align:center; font-size:1.1rem; background:#c8e6c9;
+      padding:10px; border-radius:8px; margin-top:20px; font-weight:bold;
     }
-
-    li.checked {
-      text-decoration: line-through;
-      opacity: 0.5;
+    #progress-label { text-align:center; font-size:.9rem; margin-bottom:10px; }
+    #progress-container { background:#c8e6c9; border-radius:8px; overflow:hidden;
+      height:18px; margin-bottom:10px;
     }
-
-    input[type="checkbox"] {
-      margin-right: 10px;
-      transform: scale(1.2);
-      accent-color: #43a047;
+    #progress-bar { height:100%; width:0%; background:#2e7d32;
+      transition:width .3s ease, background-color .3s ease;
     }
-
-    .controls {
-      display: flex;
-      gap: 6px;
-      margin-top: 8px;
-      flex-wrap: wrap;
-    }
-
-    .controls input {
-      flex: 1;
-      padding: 6px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-    }
-
-    .controls button {
-      background: #43a047;
-      color: white;
-      border: none;
-      padding: 6px 10px;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-
-    #go-ahead {
-      display: none;
-      text-align: center;
-      font-size: 1.1rem;
-      background: #c8e6c9;
-      padding: 10px;
-      border-radius: 8px;
-      margin-top: 20px;
-      font-weight: bold;
-    }
-
-    #progress-label {
-      text-align: center;
-      font-size: 0.9rem;
-      margin-bottom: 10px;
-      color: #2e7d32;
-    }
-
-    #progress-container {
-      background: #c8e6c9;
-      border-radius: 8px;
-      overflow: hidden;
-      height: 18px;
-      margin-bottom: 10px;
-    }
-
-    #progress-bar {
-      height: 100%;
-      width: 0%;
-      background: #2e7d32;
-      transition: width 0.3s ease;
-    }
-
-    .toggle-switch {
-      position: relative;
-      display: inline-block;
-      width: 50px;
-      height: 26px;
-    }
-
-    .toggle-switch input {
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .slider {
-      position: absolute;
-      cursor: pointer;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background-color: #ccc;
-      transition: .4s;
-      border-radius: 34px;
-    }
-
-    .slider:before {
-      position: absolute;
-      content: "";
-      height: 18px;
-      width: 18px;
-      left: 4px;
-      bottom: 4px;
-      background-color: white;
-      transition: .4s;
-      border-radius: 50%;
-    }
-
-    .toggle-switch input:checked+.slider {
-      background-color: #2e7d32;
-    }
-
-    .toggle-switch input:checked+.slider:before {
-      transform: translateX(24px);
-    }
+    .sortable-ghost { opacity:.6; }
+    .sortable-dragging { background:#dfece1; }
   </style>
 </head>
-
 <body>
-  <h1>
-    🌿 Life Routine
+  <h1>🌿 Life Routine
+    <div id="title-display">
+      Title: <span id="user-title" class="title-Novice">Novice</span>
+    </div>
     <div class="top-right-controls">
       <button id="reset-button" onclick="resetAll()">Reset All</button>
       <label class="toggle-switch" title="Focus Mode">
@@ -196,16 +78,20 @@
     </div>
   </h1>
 
-  <div id="progress-label">Completion: 0%</div>
-  <div id="progress-container">
-    <div id="progress-bar"></div>
+  <div id="reward-display">
+    🏆 Trophies Earned: <span id="reward-count">0</span>
   </div>
+  <div id="trophy-shelf"></div>
+
+  <div id="progress-label">Completion: 0%</div>
+  <div id="progress-container"><div id="progress-bar"></div></div>
+  <div id="go-ahead"></div>
 
   <div class="section" id="routine-section">
     <h2>🕒 Routine</h2>
     <ul id="routine-list"></ul>
     <div class="controls">
-      <input id="routine-input" placeholder="Add routine task...">
+      <input id="routine-input" placeholder="New task...">
       <button onclick="addItem('routine')">Add</button>
       <button onclick="deleteChecked('routine')">Delete</button>
     </div>
@@ -221,156 +107,184 @@
     </div>
   </div>
 
-  <div id="go-ahead"></div>
-
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script>
     const defaultData = {
       routine: [
-        "7:00 AM – Wake up + go outside within 15 minutes",
-        "7:15 AM – Hydrate (big glass of water)",
-        "7:30 AM – Morning Prayer (40 mins)",
-        "8:10 AM – Park walk or light jog",
-        "8:45 AM – Shower + change clothes",
-        "9:15 AM – High-protein breakfast",
-        "9:45 AM – 1st Chart Focus Block (90–120 mins)",
-        "11:45 AM – Posture break + mobility",
-        "12:00 PM – Reading session 1 (30–60 mins)",
-        "1:00 PM – Main Meal 1 (Protein + Carbs + Veg)",
-        "1:45 PM – Journal or nap (20 min)",
-        "3:00 PM – 2nd Chart Focus Block",
-        "3:30 PM – Tea + Cake break",
-        "4:00 PM – Evening light workout / walk",
-        "5:00 PM – Shower + Recovery",
-        "6:00 PM – Journaling / Breathing exercise",
-        "8:30 PM – Main Meal 2 (Light but filling)",
-        "9:00 PM – Reading session 2",
-        "9:45 PM – Evening Prayer (15 mins)"
+        "6:00 AM - Wake up Brush + Hydrate",
+        "6:30 AM - Walk/Run",
+        "7:30 AM - Morning Prayer + Cold Shower",
+        "8:30 AM - High-protein breakfast",
+        "9:00 AM - 1st Chart Focus Block",
+        "11:00 AM - Posture break + mobility",
+        "11:15 AM - Reading session 1",
+        "12:45 PM - Tea + Cake break",
+        "1:30 PM - 2nd Chart Focus Block",
+        "2:30 PM - Podcast",
+        "3:30 PM - Game Time/Movie",
+        "5:45 PM - Evening light workout / walk",
+        "6:45 PM - Shower + Recovery",
+        "7:30 PM - Dinner",
+        "8:00 PM - Free Time",
+        "9:00 PM - Phone Time",
+        "9:30 PM - Evening Prayer",
+        "10:00 PM - Sleep"
       ],
       reading: [
         "Read 10+ pages today",
-        "Highlight 1 idea from the book",
-        "Journal what I learned"
+        "Highlight 1 idea from the book"
       ]
     };
-    let focusMode = false;
+    let focusMode=false, confettiShown=false;
 
-    function renderList(category) {
-      const list = document.getElementById(`${category}-list`);
-      list.innerHTML = "";
-      const items = JSON.parse(localStorage.getItem(`${category}-items`) || "[]");
-      items.forEach((item, index) => {
-        if (focusMode && item.checked) return;
-        const li = document.createElement("li");
-        const checkbox = document.createElement("input");
-        checkbox.type = "checkbox";
-        checkbox.checked = item.checked;
-        checkbox.onchange = () => {
-          item.checked = checkbox.checked;
-          items[index] = item;
-          save(category, items);
-          renderList(category);
+    function loadList(cat){
+      return JSON.parse(localStorage.getItem(cat+"-items"))||
+             defaultData[cat].map(t=>({text:t,checked:false}));
+    }
+    function saveList(cat,list){
+      localStorage.setItem(cat+"-items",JSON.stringify(list));
+    }
+    function loadRewards(){
+      return parseInt(localStorage.getItem("rewardCount")||"0",10);
+    }
+    function saveRewards(n){
+      localStorage.setItem("rewardCount",n);
+      document.getElementById("reward-count").textContent=n;
+      renderTrophies(n);
+      updateTitle();
+    }
+    function renderTrophies(count){
+      const shelf=document.getElementById("trophy-shelf");
+      shelf.innerHTML="";
+      for(let i=0;i<count;i++){
+        const span=document.createElement("span");
+        span.textContent="🏆";
+        shelf.appendChild(span);
+      }
+    }
+    function updateTitle(){
+      const count=loadRewards();
+      let title="Novice", cls="title-Novice";
+      if(count>=50)      { title="Legendary"; cls="title-Legendary"; }
+      else if(count>=30) { title="Chad";      cls="title-Chad"; }
+      else if(count>=20) { title="Alpha";     cls="title-Alpha"; }
+      else if(count>=10) { title="Gamma";     cls="title-Gamma"; }
+      else if(count>=5)  { title="Beta";      cls="title-Beta"; }
+      const el=document.getElementById("user-title");
+      el.textContent=title; el.className=cls;
+      // fireworks only
+      if(title==="Legendary" && !confettiShown){
+        for(let i=0;i<3;i++){
+          setTimeout(()=>confetti({
+            particleCount:200,spread:200,
+            origin:{ x:Math.random(), y:Math.random()/2 }
+          }), i*500);
+        }
+        confettiShown=true;
+      }
+      if(title!=="Legendary") confettiShown=false;
+    }
+
+    function renderList(cat){
+      const ul=document.getElementById(cat+"-list"),
+            items=loadList(cat);
+      ul.innerHTML="";
+      items.forEach((it,i)=>{
+        const li=document.createElement("li");
+        if(it.checked) li.classList.add("checked");
+        const cb=document.createElement("input");
+        cb.type="checkbox";cb.checked=it.checked;
+        cb.onchange=()=>{
+          it.checked=cb.checked;
+          saveList(cat,items);
+          renderList(cat);
           checkGoAhead();
           updateProgress();
         };
-        li.appendChild(checkbox);
-        li.appendChild(document.createTextNode(item.text));
-        if (item.checked) li.classList.add("checked");
-        list.appendChild(li);
+        li.append(cb,document.createTextNode(it.text));
+        if(!focusMode||!it.checked)ul.appendChild(li);
       });
-    }
-
-    function save(category, items) {
-      localStorage.setItem(`${category}-items`, JSON.stringify(items));
-    }
-
-    function addItem(category) {
-      const input = document.getElementById(`${category}-input`);
-      const items = JSON.parse(localStorage.getItem(`${category}-items`) || "[]");
-      if (input.value.trim()) {
-        items.push({
-          text: input.value.trim(),
-          checked: false
-        });
-        save(category, items);
-        renderList(category);
-        input.value = "";
-        checkGoAhead();
-        updateProgress();
-      }
-    }
-
-    function deleteChecked(category) {
-      const items = JSON.parse(localStorage.getItem(`${category}-items`) || "[]");
-      const newItems = items.filter(item => !item.checked);
-      save(category, newItems);
-      renderList(category);
-      checkGoAhead();
       updateProgress();
     }
-
-    function resetList(category) {
-      const defaults = defaultData[category].map(text => ({
-        text,
-        checked: false
-      }));
-      save(category, defaults);
-      renderList(category);
+    function addItem(cat){
+      const inp=document.getElementById(cat+"-input"),txt=inp.value.trim();
+      if(!txt)return;
+      const list=loadList(cat);list.push({text:txt,checked:false});
+      saveList(cat,list);renderList(cat);inp.value="";
     }
-
-    function resetAll() {
-      Object.keys(defaultData).forEach(category => resetList(category));
-      checkGoAhead();
-      updateProgress();
+    function deleteChecked(cat){
+      const newList=loadList(cat).filter(i=>!i.checked);
+      saveList(cat,newList);renderList(cat);
     }
-
-    function toggleFocus() {
-      const toggle = document.getElementById("focus-toggle");
-      focusMode = toggle.checked;
+    function resetAll(){
+      Object.keys(defaultData).forEach(cat=>{
+        saveList(cat,defaultData[cat].map(t=>({text:t,checked:false})));
+        renderList(cat);
+      });
+      // hide the quote/message
+      const go=document.getElementById("go-ahead");
+      go.style.display="none";
+      go.textContent="";
+      confettiShown=false;
+    }
+    function toggleFocus(){
+      focusMode=document.getElementById("focus-toggle").checked;
       Object.keys(defaultData).forEach(renderList);
     }
-
-    function checkGoAhead() {
-      const allLists = Object.keys(defaultData).map(c => JSON.parse(localStorage.getItem(`${c}-items`) || "[]"));
-      const allChecked = allLists.flat().length > 0 && allLists.flat().every(item => item.checked);
-      const goAhead = document.getElementById("go-ahead");
-      if (allChecked) {
-        const messages = [
+    function updateProgress(){
+      const all=Object.keys(defaultData).flatMap(c=>loadList(c)),
+            done=all.filter(i=>i.checked).length,
+            pct=all.length?Math.round(done/all.length*100):0;
+      document.getElementById("progress-label").textContent=`Completion: ${pct}%`;
+      const bar=document.getElementById("progress-bar");
+      bar.style.width=pct+"%";
+      bar.style.backgroundColor=pct<34?"#d32f2f":pct<67?"#f9a825":"#2e7d32";
+    }
+    function checkGoAhead(){
+      const all=Object.keys(defaultData).flatMap(c=>loadList(c)),
+            done=all.filter(i=>i.checked).length;
+      const go=document.getElementById("go-ahead");
+      if(done===all.length&&all.length>0){
+        if(!confettiShown){
+          confetti({particleCount:100,spread:70,origin:{y:0.6}});
+          saveRewards(loadRewards()+1);
+        }
+        const lines=[
           "🌟 You nailed your day! Now carry this energy forward!",
-          "🔥 Great work! You’re becoming unstoppable!",
-          "🚀 One step closer to your ideal life!",
-          "💪 Discipline is your superpower. Keep going!",
-          "🌞 You’ve won today — protect that momentum!",
-          "🧠 Mind sharp, body strong — you’re in flow.",
-          "🎯 You didn’t just plan — you executed!",
-          "🥇 That’s a champion’s day. Be proud!"
+          "🔥 100% complete! You’re unstoppable!",
+          "💪 Consistency = Power. Today was proof.",
+          "🚀 One step closer to the life you want.",
+          "🌈 You respected your time — that’s rare and powerful."
         ];
-        goAhead.textContent = messages[Math.floor(Math.random() * messages.length)];
-        goAhead.style.display = "block";
+        go.textContent=lines[Math.floor(Math.random()*lines.length)];
+        go.style.display="block";
       } else {
-        goAhead.style.display = "none";
+        go.style.display="none";
+        confettiShown=false;
       }
     }
 
-    function updateProgress() {
-      const allLists = Object.keys(defaultData).map(c => JSON.parse(localStorage.getItem(`${c}-items`) || "[]"));
-      const allItems = allLists.flat();
-      const checkedItems = allItems.filter(i => i.checked).length;
-      const percent = allItems.length === 0 ? 0 : Math.round((checkedItems / allItems.length) * 100);
-      document.getElementById("progress-label").textContent = `Completion: ${percent}%`;
-      document.getElementById("progress-bar").style.width = percent + "%";
-    }
-    window.onload = () => {
-      Object.keys(defaultData).forEach(category => {
-        if (!localStorage.getItem(`${category}-items`)) {
-          resetList(category);
-        } else {
-          renderList(category);
-        }
+    document.addEventListener("DOMContentLoaded",()=>{
+      saveRewards(loadRewards());
+      ["routine","reading"].forEach(renderList);
+      ["routine-list","reading-list"].forEach(id=>{
+        new Sortable(document.getElementById(id),{
+          animation:150,ghostClass:"sortable-ghost",
+          dragClass:"sortable-dragging",
+          onEnd:()=>{
+            const cat=id.startsWith("reading")?"reading":"routine",
+                  ul=document.getElementById(id),
+                  reordered=Array.from(ul.children).map(li=>({
+                    text:li.innerText.trim(),
+                    checked:li.querySelector("input").checked
+                  }));
+            saveList(cat,reordered);
+            renderList(cat);
+          }
+        });
       });
-      checkGoAhead();
-      updateProgress();
-    };
+    });
   </script>
 </body>
-
 </html>
